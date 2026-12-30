@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!-- opened from an iPhone Home Screen icon: no Safari bars -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Freecam">
+<title>Freecam Control</title>
+<style>
+:root{--j:min(200px,48vmin);--amb:#ff9f43;--line:#ffffff4d;--blur:blur(16px) saturate(180%);--glass:linear-gradient(115deg,#ffffff38,#ffffff10 40%,#ffffff05 70%,#ffb3a024)}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:600 14px -apple-system,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button,#st,#sbox,#stick,#zoom{position:fixed;box-sizing:border-box;margin:0;color:#fff;font:inherit;border:1px solid var(--line);background:var(--glass);background-color:#2a123099;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1.5px 0 #fffa,inset 0 -2px 0 #ffb38a55,0 8px 20px #0007;text-shadow:0 1px 3px #000a}
+button{width:64px;height:48px;padding:0;border-radius:18px;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:transform .12s;animation:pop .45s cubic-bezier(.2,1.5,.4,1) backwards}
+button:active{transform:scale(.9)}
+.on,#lens button.on,#ok,#go{background:linear-gradient(115deg,#fff0d6,#ff9f43 45%,#ff5e7e);color:#2a0714;text-shadow:none;border-color:#fff;box-shadow:0 0 20px #ff6a5599}
+#view,#world{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+/* positions: same as the GitHub page */
+#pad{position:fixed;left:220px;right:184px;top:72px;bottom:84px;border:1px solid #fff3;border-radius:24px}
+#pad.active{border-color:var(--amb);box-shadow:inset 0 0 30px #ff9f4333}
+#gyro{left:12px;top:12px;width:110px}#center{left:130px;top:12px;width:90px}
+#full{left:12px;top:64px;width:90px;height:40px}#shake{left:110px;top:64px;width:90px;height:40px}
+#st{left:230px;top:12px;max-width:40vw;padding:12px 14px;border-radius:24px}
+#st::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--amb);animation:blink 1.4s infinite}
+#sbox{right:12px;top:12px;padding:6px 12px;border-radius:20px;text-align:right;font-size:12px;line-height:18px}
+#sbox input{width:86px;height:16px;margin:0;vertical-align:middle;accent-color:var(--amb)}
+#faster,#slower{bottom:calc(var(--j) + 28px);width:88px}#faster{left:12px}#slower{left:108px}
+#stick{left:12px;bottom:16px;width:var(--j);height:var(--j);border-radius:50%;animation:glow 3s ease-in-out infinite alternate}
+#knob,#zknob{position:absolute;border-radius:50%;background:linear-gradient(145deg,#fff,#ffd9c0);box-shadow:0 5px 14px #0008;pointer-events:none}
+#knob{left:calc(50% - 32px);top:calc(50% - 32px);width:64px;height:64px;transition:transform .07s}
+#shift,#up,#down{right:104px}#shift{bottom:148px}#up{bottom:92px}#down{bottom:28px}
+#zoom{right:28px;bottom:132px;width:48px;height:min(180px,calc(100vh - 232px));border-radius:24px}
+#zknob{left:3px;top:calc(50% - 20px);width:40px;height:40px;transition:top .15s}
+#shot{right:16px;bottom:44px;width:72px;height:72px;border-radius:50%;border:4px solid var(--amb);background:radial-gradient(circle,#fff 57%,#ffffff20 60%)}
+#lens{position:fixed;left:220px;right:184px;bottom:24px;display:flex;justify-content:center;gap:8px;pointer-events:none}
+#lens button{position:static;width:48px;border-radius:50%;pointer-events:auto}
+#free{position:fixed;left:0;right:0;bottom:3px;text-align:center;font-size:11px;text-shadow:0 0 4px #000;pointer-events:none}
+#dolly{right:88px;top:100px;width:92px}#ois{left:232px;top:82px;width:90px;height:40px}#crash{right:196px;top:82px;width:90px;height:40px}
+/* extra buttons */
+#gear{display:none}
+#lang,#rot,#edit{bottom:80px;width:40px;height:34px;border-radius:12px;font-size:12px}
+#rot{left:calc(50% - 68px);font-size:18px}#lang{left:calc(50% - 20px)}#edit{left:calc(50% + 28px);font-size:18px}
+#reset{left:calc(50% - 35px);bottom:120px;width:70px;height:34px;font-size:12px}
+.edit :is(button,#stick,#zoom,#lens):not(#edit,#reset,#rot){outline:2px dashed #ff5e7e;outline-offset:3px}
+/* overlays */
+#flash{position:fixed;inset:0;z-index:9;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .35s ease-out}
+#hud{position:fixed;left:50%;top:44%;z-index:8;translate:-50% -50%;width:150px;padding:12px;box-sizing:border-box;border-radius:24px;text-align:center;font-size:26px;background:#2a1230cc;border:1px solid var(--line);pointer-events:none;opacity:0;scale:.8;transition:.25s}
+#hud.show{opacity:1;scale:1}#hud small{display:block;font-size:11px}#hud i{display:block;height:5px;margin-top:8px;background:#fff3}#hud b{display:block;height:100%;background:var(--amb);transform-origin:left}
+#credits,.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;padding:16px;box-sizing:border-box;text-align:center;line-height:1.45}
+#credits{z-index:11;background:#0a031099}
+#home,#splash{z-index:10;background:radial-gradient(circle at 20% 15%,#ff7a3d77,transparent 45%),radial-gradient(circle at 85% 80%,#b03cff66,transparent 50%),linear-gradient(160deg,#1c0b24,#0a0510)}
+#splash{z-index:12;gap:14px}
+.card{width:min(340px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:18px;border-radius:32px;display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--glass);background-color:#2a142fcc;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1.5px 0 #fffa,0 20px 60px #000a;animation:pop .4s backwards}
+.card>*{flex:none}.card br{display:none}.card button{position:static;width:100%;height:42px;margin-top:6px}
+#link{width:100%;box-sizing:border-box;padding:13px;margin-top:8px;border-radius:15px;border:1px solid var(--line);background:#0006;color:#fff;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#msg{min-height:18px;color:var(--amb)}#warn{font-size:22px;color:var(--amb)}
+.name{font-size:25px;color:#ffd0a0}.logo{font-size:54px;line-height:1;color:var(--amb);animation:spin 3s linear infinite}
+#splash i{width:160px;height:4px;background:linear-gradient(var(--amb),var(--amb)) 0/0 100% no-repeat #fff2;animation:load 1.6s forwards}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}@keyframes blink{50%{opacity:.3}}@keyframes flash{from{opacity:.85}}@keyframes spin{to{rotate:360deg}}@keyframes load{to{background-size:100% 100%}}@keyframes glow{to{box-shadow:0 0 28px #ff9f43aa}}
+@media(orientation:portrait){
+#view{object-fit:cover}
+#full{top:130px}#shake{left:12px;top:182px}#st{left:12px;top:68px;max-width:calc(100vw - 24px);padding:8px 14px;font-size:12px}#sbox{top:118px}
+#pad{left:12px;right:88px;top:268px;bottom:calc(var(--j) + 140px)}
+#dolly{right:12px;top:214px;width:150px}#ois{left:20px;top:276px}#crash{right:100px;top:276px}
+#lens{left:12px;right:88px;bottom:calc(var(--j) + 86px)}
+#lang,#rot,#edit{top:14px;bottom:auto;left:auto;width:36px}#rot{right:96px}#lang{right:54px}#edit{right:12px}
+#reset{left:auto;right:12px;top:64px;bottom:auto}
+}
+@media(orientation:portrait) and (max-height:720px){:root{--j:min(150px,40vw)}#full,#sbox{top:112px}#shake{top:158px}#full,#shake{height:36px}#dolly{top:202px;height:40px}#ois,#crash{top:250px}#pad{top:244px}#faster,#slower{width:80px}#slower{left:100px}}
+/* eye button: hide everything for a clear view */
+#eye{bottom:80px;left:calc(50% + 56px);width:40px;height:34px;border-radius:12px;font-size:17px;z-index:6}
+#rot{left:calc(50% - 88px)}#lang{left:calc(50% - 40px)}#edit{left:calc(50% + 8px)}
+button,#st,#sbox,#stick,#zoom,#lens,#free{transition:opacity .3s,transform .12s,translate .3s}
+body.clean :is(button:not(#eye),#st,#sbox,#stick,#zoom,#lens,#lens button,#free){opacity:0;pointer-events:none}
+body.clean #pad{inset:0;border:0;box-shadow:none;border-radius:0}
+body.clean #eye{opacity:.45}
+@media(orientation:portrait){#eye{left:auto;right:28px;bottom:322px;height:40px}#rot{left:auto}#lang{left:auto}#edit{left:auto}}
+/* settings menu */
+#gear{display:block;top:12px;right:12px;width:44px;height:44px;font-size:22px;border-radius:50%;z-index:8}
+#eye{top:12px;right:64px;left:auto;bottom:auto;width:44px;height:44px;border-radius:50%}
+#panel{position:fixed;z-index:7;left:50%;top:50%;translate:-50% -50%;width:min(340px,calc(100vw - 24px));max-height:calc(100% - 80px);overflow:auto;touch-action:pan-y;box-sizing:border-box;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-radius:28px;border:1px solid var(--line);background:#2a142fe6;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1.5px 0 #fffa,0 20px 60px #000c;animation:pop .3s}
+#panel>*{position:static!important;width:100%!important;height:42px!important;translate:none!important;font-size:12px}
+#panel #sbox{grid-column:1/-1;height:auto!important;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left}
+#panel #sbox input{width:100%}#panel br{display:none}
+body:has(#panel .on) #gear{border:2px solid var(--amb);box-shadow:0 0 18px #ff9f43}
+body.clean #gear{opacity:0;pointer-events:none}
+@media(orientation:portrait){#eye{top:12px;right:64px;bottom:auto;height:44px}#pad{top:130px!important}}
+</style>
+</head>
+<body>
+<img id="view" alt="">
+<canvas id="world" hidden></canvas>
+<button id="gyro"></button>
+<button id="center" data-t="CENTER|TENGAH"></button>
+<div id="st"></div>
+<div id="sbox">
+  <span data-t="speed|laju"></span> <input id="sens" type="range" min="100" max="3000" value="700"><br>
+  <span data-t="pad|pad"></span> <input id="padsens" type="range" min="0.5" max="8" step="0.5" value="3"><br>
+  <span data-t="shake|goyang"></span> <input id="power" type="range" min="0" max="6" step="0.5" value="3"><br>
+  <span data-t="smooth|halus"></span> <input id="smooth" type="range" min="0" max="10" step="1" value="0">
+</div>
+<button id="faster" data-t="FASTER|CEPAT"></button>
+<button id="slower" data-t="SLOWER|LAMBAT"></button>
+<div id="pad"></div>
+<button id="full" data-t="FULL|PENUH"></button>
+<button id="shake" data-t="SHAKE|GOYANG"></button>
+<button id="shift">SHIFT</button>
+<div id="stick"><div id="knob"></div></div>
+<button id="up" data-t="UP|NAIK"></button>
+<button id="down" data-t="DOWN|TURUN"></button>
+<div id="zoom"><div id="zknob"></div></div>
+<button id="shot" aria-label="shutter"></button>
+<div id="free" data-t="This program is FREE. If you paid for it, you got scammed.|Program ini GRATIS. Kalau kamu bayar, kamu kena tipu."></div>
+<button id="dolly">DOLLY</button>
+<button id="ois">NO OIS</button>
+<button id="crash" data-t="CRASH|HENTAK"></button>
+<button id="lang"></button>
+<button id="gear" aria-label="settings">⚙</button>
+<div id="flash"></div>
+<div id="home" class="screen" hidden><div class="card">
+  <div class="logo">◎</div><b class="name">Freecam Control</b>
+  <div data-t="Paste the link shown on your PC|Masukkan link yang muncul di PC"></div>
+  <input id="link" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://192.168.1.5:8443/?k=...">
+  <button id="go" data-t="CONNECT|SAMBUNGKAN"></button>
+  <button id="demo" data-t="TRY DEMO|COBA DEMO"></button>
+  <div id="msg"></div>
+  <button id="open" data-t="OPEN LINK|BUKA LINK" hidden></button>
+  <button id="lang3"></button>
+</div></div>
+<div id="splash" class="screen"><div class="logo">◎</div><b class="name">Freecam Control</b><i></i></div>
+<button id="rot" aria-label="rotate">⟳</button><button id="edit" aria-label="move buttons">✥</button><button id="reset" data-t="RESET|ULANG" hidden>RESET</button>
+<button id="eye" aria-label="show or hide buttons">👁</button>
+<div id="panel" hidden></div>
+<div id="hud"><small></small><span></span><i><b></b></i></div>
+<div id="credits" hidden><div class="card">
+  <b id="warn" data-t="⚠ THIS PROGRAM IS FREE|⚠ PROGRAM INI GRATIS"></b>
+  <div data-t="If you paid for it, you got scammed.|Kalau kamu bayar, kamu kena tipu."></div>
+  <br>
+  <div data-t="Created by AiRiellz and aoderu ©|Dibuat oleh AiRiellz dan aoderu ©"></div>
+  <div style="color:var(--amb)" data-t="📶 Your phone must be on the same Wi-Fi as your laptop or computer.|📶 HP harus memakai WiFi yang sama dengan laptop atau komputer kamu."></div>
+  <button id="ok" data-t="I UNDERSTAND|SAYA MENGERTI"></button>
+  <button id="lang2"></button>
+  <br>
+  <div data-t="UI update by Gian Aditya © 2026|Update UI oleh Gian Aditya © 2026"></div>
+</div></div>
+
+<div id="lens">
+  <button data-zoom="-6">0.5</button>
+  <button data-zoom="0" class="on">1.0</button>
+  <button data-zoom="6">2.0</button>
+  <button data-zoom="14">5.0</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---- language ----
+let lang = "id";
+try { lang = localStorage.getItem("lang") || lang; } catch (e) {}
+const ID = {
+  "photo saved on PC": "foto tersimpan di PC",
+  "click the Roblox window first": "klik jendela Roblox dulu",
+  "DEMO - tap to exit": "DEMO - ketuk untuk keluar",
+  "checking...": "memeriksa...",
+  "link must start with https:// and contain ?k=": "link harus diawali https:// dan berisi ?k=",
+  "can't reach the PC. Check start.bat and WiFi, or tap OPEN LINK": "PC tidak bisa dihubungi. Cek start.bat dan WiFi, atau ketuk BUKA LINK",
+  "connecting": "menghubungkan",
+  "connected": "terhubung",
+  "can't connect: is the PC running? certificate trusted? tap to retry": "gagal terhubung: PC sudah menyala? sertifikat dipercaya? ketuk untuk coba lagi",
+  "disconnected, tap to reconnect": "terputus, ketuk untuk menyambung lagi",
+  "motion blocked: close Safari and try again": "sensor gerak diblokir: tutup Safari lalu coba lagi",
+  "motion blocked: allow Motion sensors in the site settings": "sensor gerak diblokir: izinkan di pengaturan situs",
+  "no gyro readings: phone has no gyro, or motion sensors are blocked": "gyro tidak terbaca: HP tanpa gyro, atau sensor diblokir"
+};
+let lastStatus = "connecting", homeMsg = "";
+const status = text => {
+  lastStatus = text;
+  $("st").textContent = lang === "id" && ID[text] || text;   // other PC messages stay as sent
+};
+
+// everything the PC needs to know, sent with each sensor reading
+const keys = {
+  fw: false, bk: false, lf: false, rt: false,
+  up: false, down: false, shift: false,
+  faster: false, slower: false
+};
+let on = false, center = false, shake = false, zoom = 0;
+let px = 0, py = 0, touching = false;    // touchpad movement since the last message
+
+function applyLang() {
+  const i = lang === "id" ? 1 : 0;
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = el.dataset.t.split("|")[i];
+  $("gyro").textContent = "GYRO " + (on ? ["ON", "NYALA"] : ["OFF", "MATI"])[i];
+  $("lang").textContent = "🌐 " + lang.toUpperCase();
+  $("lang2").textContent = i ? "🌐 English" : "🌐 Indonesia";
+  $("lang3").textContent = $("lang2").textContent;
+  status(lastStatus);
+  say(homeMsg);
+}
+function say(text) {
+  homeMsg = text;
+  $("msg").textContent = lang === "id" && ID[text] || text;
+}
+$("lang").onclick = $("lang2").onclick = $("lang3").onclick = e => {
+  e.stopPropagation();         // don't close the credits
+  lang = lang === "id" ? "en" : "id";
+  try { localStorage.setItem("lang", lang); } catch (err) {}
+  applyLang();
+};
+applyLang();
+
+// ---- connection ----
+// iPads call themselves Macintosh. Don't check for requestPermission: newer Android Chrome has it too
+const iphone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+let problem = "";      // why the gyro does not work, if it does not
+let ws = null, demo = null;
+const send = o => {
+  if (demo) demoMove(o);
+  else if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+};
+let url = null, loading = false, next = null;
+
+function connect(text) {
+  let target;
+  try { target = new URL(text.trim()); } catch (e) {}
+  const k = target && target.searchParams.get("k");
+  if (!k || target.protocol !== "https:") return say("link must start with https:// and contain ?k=");
+  if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
+  if (window.Android && target.origin !== location.origin) {
+    try { localStorage.setItem("link", target.href); } catch (e) {}
+    target.searchParams.set("app", "1");
+    location.href = target.href;
+    return;
+  }
+  stopDemo();
+  say("checking...");
+  $("open").hidden = true;
+  loading = false;
+  next = null;
+  let opened = false;
+  const socket = ws = new WebSocket("wss://" + target.host + "/ws?k=" + encodeURIComponent(k));
+  const timer = setTimeout(() => socket.close(), 6000);
+  socket.binaryType = "blob";
+  socket.onopen = () => {
+    clearTimeout(timer);
+    opened = true;
+    try { localStorage.setItem("link", target.href); } catch (e) {}
+    say("");
+    $("home").hidden = true;
+    status(problem || "connected");
+    send({ready: 1});
+  };
+  socket.onclose = () => {
+    clearTimeout(timer);
+    $("home").hidden = false;
+    say(opened ? "disconnected, tap to reconnect" : "can't reach the PC. Check start.bat and WiFi, or tap OPEN LINK");
+    // another address: opening it lets the browser ask about its certificate
+    $("open").hidden = opened || target.origin === location.origin;
+    $("open").onclick = () => location.href = target.href;
+  };
+  socket.onmessage = e => {
+    if (typeof e.data === "string") return status(e.data);
+    if (loading) next = e.data;
+    else show(e.data);
+  };
+}
+
+// ask for the next picture while this one is still loading; at most one waits in line
+function show(picture) {
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(picture);
+  loading = true;
+  $("view").src = url;
+  send({ready: 1});
+}
+$("view").onload = $("view").onerror = () => {
+  loading = false;
+  if (next) {
+    const picture = next;
+    next = null;
+    show(picture);
+  }
+};
+
+// ---- motion sensors ----
+// held upright: turn the readings into the same axes as held sideways
+const axes = v => matchMedia("(orientation: portrait)").matches
+  ? [v.y, -v.x, v.z]
+  : [v.x, v.y, v.z];
+
+let lastMotion = -1000, gotMotion = false;
+
+function sendControls(motion) {
+  send({
+    ...keys, shake, zoom, px, py,
+    power: +$("power").value,
+    smooth: +$("smooth").value, dolly, ois, crash, ctap,
+    pt: touching,
+    sens: +$("sens").value, pad: +$("padsens").value,
+    t: performance.now() / 1000,
+    ...motion
+  });
+  px = py = 0;
+  ctap = false;
+}
+
+// g = turning speed in rad/s, a = world "up", both in phone axes
+function onMotion(g, a) {
+  lastMotion = performance.now();
+  gotMotion = true;
+  sendControls({on, center, g: axes(g), a: axes(a)});
+  center = false;
+}
+
+// no sensor readings: keep the joystick, touchpad and zoom working
+setInterval(() => {
+  if (!document.hidden && performance.now() - lastMotion > 250)
+    sendControls({on: false, center: false, g: [0, 0, 0], a: [1, 0, 0]});
+}, 16);
+
+// the older way to read the sensors: iPhones, and Androids where the newer way fails.
+// degrees instead of radians, and on iPhones gravity points down instead of up
+let up = null;
+function oldMotion(e) {
+  const r = e.rotationRate, all = e.accelerationIncludingGravity, own = e.acceleration;
+  if (!r || r.alpha == null || !all || all.x == null) return;
+  const sign = iphone ? -1 : 1, rad = Math.PI / 180;
+  const now = {x: sign * all.x, y: sign * all.y, z: sign * all.z};
+  if (own && own.x != null) {
+    up = {x: now.x - sign * own.x, y: now.y - sign * own.y, z: now.z - sign * own.z};
+  } else {               // the phone can't separate gravity from movement: smooth it instead
+    up = up || now;
+    for (const n in up) up[n] += (now[n] - up[n]) * .1;
+  }
+  onMotion({x: r.alpha * rad, y: r.beta * rad, z: r.gamma * rad}, up);
+}
+
+// must be called straight from a tap, or the phone refuses without asking
+async function allowMotion() {
+  try {
+    if (!DeviceMotionEvent.requestPermission
+        || await DeviceMotionEvent.requestPermission() === "granted") {
+      addEventListener("devicemotion", oldMotion);
+      return true;
+    }
+  } catch (e) {}
+  status(iphone ? "motion blocked: close Safari and try again"
+                : "motion blocked: allow Motion sensors in the site settings");
+  return false;
+}
+
+let stopSensors = () => {}, oldWay = false;
+function useOldWay() {
+  if (oldWay || gotMotion) return;
+  oldWay = true;
+  stopSensors();
+  addEventListener("devicemotion", oldMotion);
+  setTimeout(() => {
+    if (gotMotion) return;
+    problem = "no gyro readings: phone has no gyro, or motion sensors are blocked";
+    status(problem);
+  }, 2000);
+}
+
+if (!iphone) {
+  try {
+    const g = new Gyroscope({frequency: 60}), a = new GravitySensor({frequency: 60});
+    stopSensors = () => {
+      g.onreading = null;
+      g.stop();
+      a.stop();
+    };
+    g.onreading = () => {
+      if (a.x != null) onMotion(g, a);
+    };
+    g.onerror = a.onerror = useOldWay;     // for example, no gravity sensor in this phone
+    g.start();
+    a.start();
+    setTimeout(useOldWay, 2000);           // some phones give neither readings nor an error
+  } catch (e) {
+    useOldWay();
+  }
+}
+
+// ---- screen ----
+async function goFull() {
+  try {
+    await document.documentElement.requestFullscreen();
+    await screen.orientation.lock(screen.orientation.type);
+  } catch (e) {}
+}
+
+// the phone drops the wake lock when you leave the page, so ask again on return
+async function stayAwake() {
+  try {
+    if (!document.hidden) await navigator.wakeLock.request("screen");
+  } catch (e) {}
+}
+
+stayAwake();
+document.onvisibilitychange = stayAwake;
+document.onfullscreenchange = () => $("full").classList.toggle("on", !!document.fullscreenElement);
+document.oncontextmenu = e => e.preventDefault();
+
+if (!document.fullscreenEnabled) $("full").hidden = true;    // most iPhones
+
+// ---- buttons ----
+$("gyro").onclick = async () => {
+  if (!on && (iphone || oldWay && !gotMotion)) {
+    if (!await allowMotion()) return;
+    if (problem && !gotMotion) status(problem);
+  }
+  on = !on;
+  center = true;
+  $("gyro").classList.toggle("on", on);
+  applyLang();
+  if (on) goFull();
+};
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : goFull();
+$("center").onclick = () => {
+  center = true;
+  ctap = true;           // the PC also taps C twice
+};
+$("shot").onclick = () => {
+  send({shot: 1});
+  const f = $("flash");
+  f.classList.remove("go");
+  void f.offsetWidth;          // restart the animation
+  f.classList.add("go");
+};
+
+// tap for on, tap again for off
+$("shake").onpointerdown = () => {
+  shake = !shake;
+  $("shake").classList.toggle("on", shake);
+};
+$("shift").onpointerdown = () => {
+  keys.shift = !keys.shift;
+  $("shift").classList.toggle("on", keys.shift);
+};
+
+// on only while held
+for (const n of ["up", "down", "faster", "slower"]) {
+  const set = v => {
+    keys[n] = v;
+    $(n).classList.toggle("on", v);
+  };
+  finger($(n), () => set(true), () => {}, () => set(false));
+}
+
+// dolly: keeps moving on its own, in the direction the joystick points when tapped
+let dolly = [];
+$("dolly").onpointerdown = () => {
+  if (dolly.length) {
+    dolly = [];
+  } else {
+    dolly = ["fw", "bk", "lf", "rt"].filter(n => keys[n]);
+    if (!dolly.length) dolly = ["fw"];
+  }
+  $("dolly").classList.toggle("on", dolly.length > 0);
+};
+
+// NO OIS: phone without stabiliser. CRASH: punch in fast, tap again to snap back
+let ois = false, crash = false, ctap = false;
+$("ois").onpointerdown = () => $("ois").classList.toggle("on", ois = !ois);
+$("crash").onpointerdown = () => $("crash").classList.toggle("on", crash = !crash);
+
+// ---- drag controls ----
+// follow one finger on an element, even when it slides off the edge
+function finger(el, down, move, up = () => {}) {
+  let id = null;
+  el.onpointerdown = e => {
+    if (id !== null) return;
+    id = e.pointerId;
+    el.setPointerCapture(id);
+    down(e);
+  };
+  el.onpointermove = e => {
+    if (e.pointerId === id) move(e);
+  };
+  el.onlostpointercapture = e => {     // also fires when the finger lifts
+    if (e.pointerId === id) {
+      id = null;
+      up();
+    }
+  };
+}
+
+// touchpad: drag to turn the camera
+let lx = 0, ly = 0;
+finger($("pad"),
+  e => {
+    touching = true;
+    $("pad").classList.add("active");
+    lx = e.clientX;
+    ly = e.clientY;
+  },
+  e => {
+    px += e.clientX - lx;
+    py += e.clientY - ly;
+    lx = e.clientX;
+    ly = e.clientY;
+  },
+  () => {
+    touching = false;
+    $("pad").classList.remove("active");
+  });
+
+// joystick: push past about a third to press W A S D
+const stick = $("stick");
+
+function tilt(x, y) {
+  keys.lf = x < -.35;
+  keys.rt = x > .35;
+  keys.fw = y < -.35;
+  keys.bk = y > .35;
+  const reach = stick.clientWidth / 2 - 32;
+  $("knob").style.transform = `translate(${x * reach}px,${y * reach}px)`;
+}
+
+function drag(e) {
+  const r = stick.getBoundingClientRect(), h = r.width / 2;
+  const x = (e.clientX - r.left - h) / h,
+        y = (e.clientY - r.top - h) / h,
+        len = Math.max(1, Math.hypot(x, y));
+  tilt(x / len, y / len);
+}
+
+finger(stick, drag, drag, () => tilt(0, 0));
+
+// zoom: -20 ... +20 scroll notches from where the game started
+const lenses = document.querySelectorAll("#lens button");
+
+function setZoom(value) {
+  zoom = value;
+  const f = 0.5 - value / 40;           // knob position, 0 = top
+  $("zknob").style.top = `calc(${f * 100}% - ${f * 44}px)`;
+  for (const b of lenses) b.classList.toggle("on", +b.dataset.zoom === value);
+}
+
+// lens buttons: change data-zoom above to match your freecam
+for (const b of lenses) b.onpointerdown = () => setZoom(+b.dataset.zoom);
+
+// zoom slider: up = zoom in, down = zoom out, stays where you leave it
+function slide(e) {
+  const r = $("zoom").getBoundingClientRect();
+  const f = Math.max(0, Math.min(1, (e.clientY - r.top - 22) / (r.height - 44)));
+  setZoom(Math.round((0.5 - f) * 40));
+}
+
+finger($("zoom"), slide, slide);
+
+// settings panel
+// settings menu: the less used controls live inside it
+$("panel").append($("sbox"), ...["shake", "ois", "crash", "dolly", "full", "rot", "lang", "edit"].map($));
+function openPanel(open) {
+  $("panel").hidden = !open;
+  $("gear").classList.toggle("on", open);
+}
+$("gear").onclick = () => openPanel($("panel").hidden);
+$("edit").addEventListener("click", () => openPanel(false));
+$("eye").addEventListener("click", () => openPanel(false));
+
+// pop-up that shows the value being changed
+let hudTimer;
+function hud(name, text, part) {
+  const box = $("hud");
+  box.querySelector("small").textContent = name;
+  box.querySelector("span").textContent = text;
+  box.querySelector("b").style.transform = `scaleX(${part})`;
+  box.classList.add("show");
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(() => box.classList.remove("show"), 900);
+}
+const moveZoom = setZoom;
+setZoom = value => {
+  moveZoom(value);
+  const lens = [...lenses].find(b => +b.dataset.zoom === value);
+  hud("ZOOM", lens ? lens.textContent + "×" : (value > 0 ? "+" : "") + value, (value + 20) / 40);
+};
+for (const input of document.querySelectorAll("#sbox input"))
+  input.addEventListener("input", () => hud(input.previousElementSibling.textContent.toUpperCase(),
+    input.value, (input.value - input.min) / (input.max - input.min)));
+
+// ---- start: loading screen, disclaimer, then home ----
+// opened from the PC's own link? use it. Otherwise the last link that worked
+let saved = "";
+try { saved = localStorage.getItem("link") || ""; } catch (e) {}
+$("link").value = location.protocol === "https:" && /[?&]k=/.test(location.search) ? location.href : saved;
+$("go").onclick = () => connect($("link").value);
+$("link").onkeydown = e => { if (e.key === "Enter") $("go").onclick(); };
+$("ok").onclick = () => {
+  $("credits").hidden = true;
+  if ($("link").value) connect($("link").value);     // auto connect
+};
+const boot = setTimeout(() => {
+  $("splash").style.opacity = 0;
+  $("home").hidden = false;
+  $("credits").hidden = false;
+  setTimeout(() => $("splash").hidden = true, 400);
+}, 1700);
+
+// ---- rotate ----
+$("rot").onclick = async () => {
+  if (window.Android) return Android.rotate();
+  try {
+    const to = matchMedia("(orientation: portrait)").matches ? "landscape" : "portrait";
+    await document.documentElement.requestFullscreen();
+    await screen.orientation.lock(to);
+  } catch (e) { hud("ROTATE", "✕", 0); }     // iPhone browsers can't: turn the phone
+};
+
+// ---- move buttons: one saved layout for landscape, one for portrait ----
+const movable = "#gyro,#center,#faster,#slower,#shift,#up,#down,#shot,#zoom,#stick,#lens";
+const layoutKey = () => matchMedia("(orientation: portrait)").matches ? "pos3-p" : "pos3-l";
+let pos = {}, editing = false, held = null;
+function loadLayout() {
+  try { pos = JSON.parse(localStorage.getItem(layoutKey())) || {}; } catch (e) { pos = {}; }
+  for (const el of document.querySelectorAll(movable))
+    el.style.translate = pos[el.id] ? `${pos[el.id][0]}px ${pos[el.id][1]}px` : "";
+}
+const saveLayout = () => { try { localStorage.setItem(layoutKey(), JSON.stringify(pos)); } catch (e) {} };
+matchMedia("(orientation: portrait)").onchange = loadLayout;
+$("edit").onclick = () => {
+  editing = !editing;
+  document.body.classList.toggle("edit", editing);
+  $("edit").classList.toggle("on", editing);
+  $("reset").hidden = !editing;
+};
+$("reset").onclick = () => { pos = {}; saveLayout(); loadLayout(); };
+addEventListener("pointerdown", e => {
+  const el = editing && e.target.closest(movable);
+  if (!el) return;
+  e.stopPropagation();
+  e.preventDefault();
+  const [x, y] = pos[el.id] || [0, 0];
+  held = {el, x, y, sx: e.clientX, sy: e.clientY, r: el.getBoundingClientRect()};
+}, true);
+addEventListener("pointermove", e => {
+  if (!held) return;
+  const {el, x, y, sx, sy, r} = held, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  pos[el.id] = [x + clamp(e.clientX - sx, -r.left, innerWidth - r.right),
+                y + clamp(e.clientY - sy, -r.top, innerHeight - r.bottom)];
+  el.style.translate = `${pos[el.id][0]}px ${pos[el.id][1]}px`;
+});
+addEventListener("pointerup", () => { if (held) saveLayout(); held = null; });
+addEventListener("click", e => {
+  if (editing && e.target.closest(movable)) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+loadLayout();
+
+// inside the app: coming back from the home screen, don't repeat loading and disclaimer
+const q = new URLSearchParams(location.search);
+if (q.has("app") || q.has("fail")) {
+  clearTimeout(boot);
+  $("splash").hidden = true;
+  $("home").hidden = false;
+  if (q.has("fail")) say("can't reach the PC. Check start.bat and WiFi, or tap OPEN LINK");
+  else connect(location.href);
+}
+
+// ---- demo: a small 3D room drawn on a canvas, no PC needed ----
+const faces = [], walls = [];
+function quad(list, color, ...p) { list.push({color, p}); }
+function box(x, y, z, w, h, d, c) {       // c = [top, front/back, sides]
+  const X = x + w, Y = y + h, Z = z + d;
+  quad(faces, c[0], [x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]);
+  quad(faces, c[1], [x,y,z],[X,y,z],[X,Y,z],[x,Y,z]);
+  quad(faces, c[1], [x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]);
+  quad(faces, c[2], [x,y,z],[x,y,Z],[x,Y,Z],[x,Y,z]);
+  quad(faces, c[2], [X,y,z],[X,y,Z],[X,Y,Z],[X,Y,z]);
+}
+for (let x = -8; x < 8; x += 2) for (let z = -8; z < 8; z += 2)
+  quad(walls, (x + z) % 4 ? "#1c2a31" : "#24363f", [x,0,z],[x+2,0,z],[x+2,0,z+2],[x,0,z+2]);
+for (let i = -8; i < 8; i += 4) {
+  quad(walls, "#12505a", [i,0,8],[i+4,0,8],[i+4,5,8],[i,5,8]);
+  quad(walls, "#1b3a6b", [i,0,-8],[i+4,0,-8],[i+4,5,-8],[i,5,-8]);
+  quad(walls, "#3a2b66", [-8,0,i],[-8,0,i+4],[-8,5,i+4],[-8,5,i]);
+  quad(walls, "#14574a", [8,0,i],[8,0,i+4],[8,5,i+4],[8,5,i]);
+}
+box(-1.6, .35, 3, 3.2, .6, 1.5, ["#ff5d6c", "#e02c46", "#b81f37"]);      // car body
+box(-.7, .95, 3.15, 1.6, .55, 1.2, ["#eafcff", "#8fdcff", "#6ab8e0"]);   // cabin
+for (const x of [-1.3, .7]) for (const z of [2.85, 4.35]) box(x, 0, z, .6, .6, .3, ["#222", "#111", "#333"]);
+box(-6, 0, 5, 1, 3, 1, ["#b9fff0", "#63ffd1", "#35b592"]);
+box(5, 0, -2, 1.5, 1.5, 1.5, ["#ffe58a", "#ffc53d", "#c99416"]);
+box(3, 0, -6, 1, 2.2, 1, ["#c9b6ff", "#9d7bff", "#6f52c9"]);
+
+function draw(zoom) {
+  const c = $("world"), g = c.getContext("2d");
+  const W = c.width = innerWidth, H = c.height = innerHeight;
+  const F = Math.max(W, H) * .6 * Math.max(.4, 1 + zoom / 24);
+  const cy = Math.cos(demo.yaw), sy = Math.sin(demo.yaw), cp = Math.cos(demo.pitch), sp = Math.sin(demo.pitch);
+  const view = ([x, y, z]) => {             // world point as the camera sees it
+    x -= demo.x; y -= demo.y; z -= demo.z;
+    const rx = x * cy + z * sy, f = z * cy - x * sy;
+    return [rx, y * cp - f * sp, f * cp + y * sp];
+  };
+  const paint = list => {
+    list.map(q => ({color: q.color, p: q.p.map(view)}))
+      .map(q => (q.depth = q.p.reduce((s, v) => s + Math.hypot(...v), 0) / 4, q))
+      .sort((a, b) => b.depth - a.depth)
+      .forEach(q => {
+        const out = [];                     // cut off what is behind the camera
+        q.p.forEach((a, i) => {
+          const b = q.p[(i + 1) % q.p.length], N = .1;
+          if (a[2] > N) out.push(a);
+          if ((a[2] > N) !== (b[2] > N)) {
+            const t = (N - a[2]) / (b[2] - a[2]);
+            out.push(a.map((v, k) => v + (b[k] - v) * t));
+          }
+        });
+        if (out.length < 3) return;
+        g.beginPath();
+        for (const [x, y, z] of out) g.lineTo(W / 2 + x * F / z, H / 2 - y * F / z);
+        g.closePath();
+        g.fillStyle = g.strokeStyle = q.color;
+        g.fill(); g.stroke();
+      });
+  };
+  g.fillStyle = "#070d11";
+  g.fillRect(0, 0, W, H);
+  paint(walls.slice(64));       // walls first, then the 64 floor tiles
+  paint(walls.slice(0, 64));
+  paint(faces);
+}
+function demoMove(o) {
+  if (o.shot) return hud("DEMO", "📸", 1);
+  if (o.fw === undefined) return;
+  const has = n => o[n] || o.dolly.includes(n);
+  const step = (o.shift ? .025 : .07) * (o.faster ? 2 : o.slower ? .4 : 1);
+  const ahead = has("fw") - has("bk"), side = has("rt") - has("lf");
+  const cy = Math.cos(demo.yaw), sy = Math.sin(demo.yaw);
+  demo.yaw -= o.px * .005;                  // positive yaw = looking left
+  demo.pitch -= o.py * .005;
+  if (o.on) { demo.yaw += o.g[0] * .016; demo.pitch -= o.g[1] * .016; }
+  demo.pitch = Math.max(-1.3, Math.min(1.3, demo.pitch));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  demo.x = clamp(demo.x + (side * cy - ahead * sy) * step, -7.5, 7.5);
+  demo.z = clamp(demo.z + (ahead * cy + side * sy) * step, -7.5, 7.5);
+  demo.y = clamp(demo.y + (o.up - o.down) * step, .4, 4.5);
+  draw(o.zoom + (o.crash ? 12 : 0) + (o.shake ? Math.random() * o.power * .15 : 0));
+}
+function stopDemo() {
+  if (!demo) return;
+  demo = null;
+  $("world").hidden = true;
+  $("st").onclick = null;
+}
+$("demo").onclick = () => {
+  if (ws) { ws.onclose = ws.onmessage = null; ws.close(); ws = null; }
+  demo = {x: 0, y: 1.6, z: -3, yaw: 0, pitch: -.05};
+  $("view").removeAttribute("src");
+  $("world").hidden = false;
+  $("home").hidden = true;
+  status("DEMO - tap to exit");
+  $("st").onclick = () => { stopDemo(); $("home").hidden = false; };
+};
+// offered only while there is no link
+const demoButton = () => $("demo").hidden = !!$("link").value.trim();
+$("link").oninput = demoButton;
+demoButton();
+
+// eye: show or hide all the controls
+$("eye").onclick = () => {
+  if (editing) return;
+  if (document.body.classList.toggle("clean")) tilt(0, 0);     // don't leave the joystick pushed
+};
+</script>
+</body>
+</html>

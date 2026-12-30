@@ -1,0 +1,6 @@
+aiohttp
+cryptography
+dxcam
+mss
+pillow
+qrcode
