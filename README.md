@@ -22,6 +22,12 @@
 
 </div>
 
+<div align="center">
+
+[![Download APK](https://img.shields.io/badge/⬇_DOWNLOAD_APK-FreecamControl-ff9f43?style=for-the-badge&logo=android&logoColor=white)](https://github.com/gianaditya26/freecam-control/releases/latest/download/FreecamControl.apk)
+
+</div>
+
 > [!WARNING]
 > Program ini **GRATIS**. Kalau kamu bayar, kamu kena tipu.
 > This program is **FREE**. If you paid for it, you got scammed.
@@ -54,7 +60,7 @@
 5. Buka Roblox dan **klik jendelanya**.
 6. Ketuk **GYRO** dan mulai merekam. 🎥
 
-📲 **Unduh APK:** [versi terbaru](https://github.com/USERNAME/REPO/releases/latest/download/FreecamControl.apk)
+📲 **Unduh APK:** [versi terbaru](https://github.com/gianaditya26/freecam-control/releases/latest/download/FreecamControl.apk)
 
 ### 🔒 Keamanan
 Jangan bagikan link yang berisi `?k=`, dan jangan pakai di WiFi publik.
@@ -87,7 +93,7 @@ Jangan bagikan link yang berisi `?k=`, dan jangan pakai di WiFi publik.
 5. Open Roblox and **click its window**.
 6. Tap **GYRO** and start filming. 🎥
 
-📲 **Download APK:** [latest version](https://github.com/USERNAME/REPO/releases/latest/download/FreecamControl.apk)
+📲 **Download APK:** [latest version](https://github.com/gianaditya26/freecam-control/releases/latest/download/FreecamControl.apk)
 
 ### 🔒 Safety
 Never share the link containing `?k=`, and don't use it on public Wi-Fi.
